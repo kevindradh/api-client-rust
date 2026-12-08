@@ -315,7 +315,14 @@ kbd { font: 11px/1.1 var(--mono); white-space: nowrap; }
   align-items: center;
   font-family: var(--mono);
 }
-.response-url { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.response-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  user-select: all;
+}
 
 .pane-tabs { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
 .tab-bar {

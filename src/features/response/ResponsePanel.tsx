@@ -119,9 +119,6 @@ export default function ResponsePanel({ exchange, sendShortcut }: { exchange: Ex
           title={`${exchange.target.method} ${exchange.target.url}`}>
           <span className="method-label" data-method={exchange.target.method}>{exchange.target.method}</span>
           <span className="response-url">{exchange.target.url || "No URL"}</span>
-          {exchange.target.url && (
-            <CopyButton key={exchange.target.url} label="Copy response URL" value={exchange.target.url} />
-          )}
         </footer>
       )}
     </section>
