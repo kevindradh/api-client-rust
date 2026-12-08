@@ -17,6 +17,7 @@ Use a loopback API or a test endpoint you control. A temporary database/environm
 - [ ] Restart, reopen the template, and check that URL/body/query and the approved header remain while credential values are blank. Confirm no credential markers appear in the SQLite database, its companion files, or the application's output.
 - [ ] Rename and delete a template. Verify that canceling deletion keeps it and the confirmed delete survives restarting the app. Verify Save / Discard / Cancel when switching away from an edited draft.
 - [ ] At 1024 × 768, check the editor, Send, and the response pane. Navigate using the keyboard, including tabs, dialog cancel, and focus return.
+- [ ] In the appearance menu, switch between light, dark, and system themes and change the editor font size. Restart the app and confirm both choices persist and that the window chrome matches an explicit theme.
 
 ## Platform status
 
@@ -25,7 +26,7 @@ Local quality checks used Rust 1.99.1 and Node.js 26.14.0. CI is configured for 
 | Target | Candidate check | Downloaded release check |
 | --- | --- | --- |
 | Windows 11 x64 | CI packaging pending | Pending |
-| macOS Apple Silicon | Local `.dmg` checksum and ad-hoc signature verified on macOS 27.2.1. Native smoke test covered GET/POST, duplicate Send prevention, save/reopen/rename/delete, session headers, redirects, non-success status, text/empty/binary/truncated previews, and untrusted TLS. | Pending — local artifact is ad-hoc signed and not notarized |
+| macOS Apple Silicon | Local `.dmg` checksum and ad-hoc signature verified on macOS 27.2.1. Native smoke test covered GET/POST, duplicate Send prevention, save/reopen/rename/delete, session headers, redirects, non-success status, text/empty/binary/truncated previews, untrusted TLS, and theme/font-size changes. | Pending — local artifact is ad-hoc signed and not notarized |
 | Ubuntu 24.04 x64 | CI packaging pending | Pending |
 
 If the downloaded macOS package cannot launch using a documented, supported flow, resolve signing and notarization before publishing the cross-platform release. Do not instruct users to turn off OS-wide protection.

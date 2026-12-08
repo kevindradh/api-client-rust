@@ -7,6 +7,7 @@ const paths = {
   lock: "M4 7h8v6H4zM5.5 7V5a2.5 2.5 0 0 1 5 0v2",
   more: "M3 8h.01M8 8h.01M13 8h.01",
   refresh: "M13 6a5 5 0 0 0-8.5-2L2.5 6m0-3v3h3M3 10a5 5 0 0 0 8.5 2l2-2m0 3v-3h-3",
+  settings: "M2.5 5h11M2.5 11h11M6 3v4M10 9v4",
 };
 
 export default function Icon({ name }: { name: keyof typeof paths }) {

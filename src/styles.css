@@ -1,8 +1,9 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--surface);
+  --editor-font-size: 13px;
   --surface: #fdfdfc;
   --sidebar: #f1f2ef;
   --chrome: #f7f8f5;
@@ -30,30 +31,29 @@
   --row: 32px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #1b201e;
-    --sidebar: #171c1a;
-    --chrome: #202623;
-    --inspector: #191e1c;
-    --control: #242b27;
-    --text: #e4eae5;
-    --muted: #abb7af;
-    --line: #343e38;
-    --input-line: #525f56;
-    --hover: #303a34;
-    --selected: #2d3b34;
-    --accent: #80cdb6;
-    --accent-hover: #a0dec8;
-    --accent-text: #14241d;
-    --accent-surface: #263b32;
-    --success: #95cfae;
-    --warning: #dfbc79;
-    --danger: #f2a4ae;
-    --danger-surface: #41292f;
-    --read-method: #99cedb;
-    --write-method: #e0bf7e;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1b201e;
+  --sidebar: #171c1a;
+  --chrome: #202623;
+  --inspector: #191e1c;
+  --control: #242b27;
+  --text: #e4eae5;
+  --muted: #abb7af;
+  --line: #343e38;
+  --input-line: #525f56;
+  --hover: #303a34;
+  --selected: #2d3b34;
+  --accent: #80cdb6;
+  --accent-hover: #a0dec8;
+  --accent-text: #14241d;
+  --accent-surface: #263b32;
+  --success: #95cfae;
+  --warning: #dfbc79;
+  --danger: #f2a4ae;
+  --danger-surface: #41292f;
+  --read-method: #99cedb;
+  --write-method: #e0bf7e;
 }
 
 * { box-sizing: border-box; }
@@ -149,13 +149,16 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 14px; he
 .library-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sidebar-footer {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 6px;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 11px;
-  padding: 7px var(--gutter);
+  padding: 4px var(--gutter);
 }
-.sidebar-footer span { font-family: var(--mono); }
+.library-total { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-total span { font-family: var(--mono); margin-inline-start: 4px; }
 
 .method-label {
   font: 650 11px/1.4 var(--mono);
@@ -430,7 +433,7 @@ button.storage-state:hover:not(:disabled) { border-color: var(--input-line); bac
   border: 0;
   border-radius: 0;
   background: var(--surface);
-  font: 13px/1.6 var(--mono);
+  font: var(--editor-font-size)/1.6 var(--mono);
 }
 .editor-note { padding: 12px var(--gutter); color: var(--muted); font-size: 12px; }
 
@@ -486,7 +489,7 @@ button.storage-state:hover:not(:disabled) { border-color: var(--input-line); bac
 .code-editor .cm-editor { height: 100%; }
 .code-editor .cm-editor.cm-focused { outline: 2px solid var(--accent); outline-offset: -2px; }
 .code-editor[data-invalid="true"] { box-shadow: inset 0 -2px var(--danger); }
-.code-editor .cm-editor .cm-scroller { font: 13px/1.6 var(--mono); }
+.code-editor .cm-editor .cm-scroller { font: var(--editor-font-size)/1.6 var(--mono); }
 .code-editor .cm-editor .cm-content { padding-block: 9px; }
 .code-editor .cm-editor .cm-line { padding-inline: 10px var(--gutter); }
 .code-editor .cm-editor .cm-gutters {
@@ -521,10 +524,20 @@ button.storage-state:hover:not(:disabled) { border-color: var(--input-line); bac
   box-shadow: 0 3px 12px rgb(0 0 0 / 16%);
 }
 .menu { z-index: 3; min-width: 154px; padding: 3px; }
-.menu-item { padding: 5px 9px; border-radius: 3px; cursor: default; outline: none; }
+.menu-item { display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 3px; cursor: default; outline: none; }
 .menu-item[data-highlighted] { background: var(--selected); }
 .menu-item[data-disabled] { color: var(--muted); opacity: .6; }
+.menu-check { margin-inline-start: auto; color: var(--accent); }
 .menu-separator { height: 1px; margin: 3px; background: var(--line); }
+.appearance-menu { min-width: 186px; padding-bottom: 4px; }
+.menu-label {
+  padding: 6px 9px 3px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
 .dialog-overlay { position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / 42%); }
 .dialog {
   position: fixed;

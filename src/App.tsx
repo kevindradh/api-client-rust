@@ -4,6 +4,10 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { api, appError } from "./ipc";
+import {
+  applyFontSize, applyTheme, editorFontSizes, readFontSize, readTheme, saveFontSize, saveTheme,
+} from "./appearance";
+import type { Theme } from "./appearance";
 import RequestEditor, { RequestBar } from "./features/requests/RequestEditor";
 import ResponsePanel from "./features/response/ResponsePanel";
 import Icon from "./Icon";
@@ -41,6 +45,8 @@ export default function App() {
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [libraryError, setLibraryError] = useState("");
   const [editKey, setEditKey] = useState(0);
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const [fontSize, setFontSize] = useState(readFontSize);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const actionLock = useRef(false);
   const listLock = useRef(false);
@@ -98,6 +104,33 @@ export default function App() {
       unlisten?.();
     };
   }, [confirm, confirmation, dirty]);
+
+  useEffect(() => {
+    if (theme !== "system") return;
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => applyTheme("system");
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    void getCurrentWindow().setTheme(theme === "system" ? null : theme).catch(() => {
+      // The native window chrome keeps following the OS when it cannot be themed.
+    });
+  }, [theme]);
+
+  function chooseTheme(next: Theme) {
+    setTheme(next);
+    applyTheme(next);
+    saveTheme(next);
+  }
+
+  function chooseFontSize(next: number) {
+    setFontSize(next);
+    applyFontSize(next);
+    saveFontSize(next);
+  }
 
   async function send(request: RequestDraft, allowInsecure = false) {
     if (sendLock.current) return;
@@ -208,7 +241,42 @@ export default function App() {
             ))}
           </ul>
         </div>
-        <div className="sidebar-footer">Local library <span>{library.length}</span></div>
+        <div className="sidebar-footer">
+          <div className="library-total">Local library <span>{library.length}</span></div>
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger asChild>
+              <button type="button" className="icon-button" aria-label="Appearance and editor settings"
+                title="Appearance and editor settings"><Icon name="settings" /></button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="menu appearance-menu" side="top" align="start" sideOffset={4}>
+                <DropdownMenu.Label className="menu-label">Theme</DropdownMenu.Label>
+                <DropdownMenu.RadioGroup aria-label="Theme" value={theme}
+                  onValueChange={(value) => chooseTheme(value as Theme)}>
+                  <DropdownMenu.RadioItem className="menu-item" value="light">
+                    Light<DropdownMenu.ItemIndicator className="menu-check" aria-hidden="true">✓</DropdownMenu.ItemIndicator>
+                  </DropdownMenu.RadioItem>
+                  <DropdownMenu.RadioItem className="menu-item" value="dark">
+                    Dark<DropdownMenu.ItemIndicator className="menu-check" aria-hidden="true">✓</DropdownMenu.ItemIndicator>
+                  </DropdownMenu.RadioItem>
+                  <DropdownMenu.RadioItem className="menu-item" value="system">
+                    System<DropdownMenu.ItemIndicator className="menu-check" aria-hidden="true">✓</DropdownMenu.ItemIndicator>
+                  </DropdownMenu.RadioItem>
+                </DropdownMenu.RadioGroup>
+                <DropdownMenu.Separator className="menu-separator" />
+                <DropdownMenu.Label className="menu-label">Editor font size</DropdownMenu.Label>
+                <DropdownMenu.RadioGroup aria-label="Editor font size" value={String(fontSize)}
+                  onValueChange={(value) => chooseFontSize(Number(value))}>
+                  {editorFontSizes.map((size) => (
+                    <DropdownMenu.RadioItem className="menu-item" key={size} value={String(size)}>
+                      {size} px<DropdownMenu.ItemIndicator className="menu-check" aria-hidden="true">✓</DropdownMenu.ItemIndicator>
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        </div>
       </aside>
   );
 
