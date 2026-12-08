@@ -81,7 +81,13 @@ mod tests {
         let other = WebviewWindowBuilder::new(&app, "other", Default::default())
             .build()
             .unwrap();
-        let local = "tauri://localhost/";
+        // Tauri serves the bundled app from `tauri://localhost` on Unix and
+        // `http://tauri.localhost` on Windows.
+        let local = if cfg!(windows) {
+            "http://tauri.localhost/"
+        } else {
+            "tauri://localhost/"
+        };
         let invoke = |window: &tauri::WebviewWindow<_>, origin: &str, command: &str, body| {
             get_ipc_response(
                 window,
