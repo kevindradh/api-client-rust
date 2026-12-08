@@ -1,8 +1,10 @@
-import { AlertDialog } from "radix-ui";
+import { AlertDialog, DropdownMenu } from "radix-ui";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { api, appError } from "./ipc";
-import RequestEditor from "./features/requests/RequestEditor";
+import RequestEditor, { RequestBar } from "./features/requests/RequestEditor";
 import ResponsePanel from "./features/response/ResponsePanel";
+import Icon from "./Icon";
 import type { RequestDraft, Summary } from "./types";
 import { initialWorkspace, newDraft, workspaceReducer } from "./workspace";
 
@@ -10,6 +12,22 @@ type Confirmation =
   | { type: "switch"; id: number | null }
   | { type: "delete"; id: number; name: string }
   | { type: "http"; request: RequestDraft };
+
+const isMac = navigator.platform.startsWith("Mac");
+const saveShortcut = isMac ? "⌘S" : "Ctrl+S";
+const sendShortcut = isMac ? "⌘↵" : "Ctrl+Enter";
+
+function navigateLibrary(event: KeyboardEvent<HTMLUListElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled")];
+  const index = buttons.findIndex((button) => button === event.target);
+  if (index < 0) return;
+  const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+    : index + (event.key === "ArrowDown" ? 1 : -1);
+  event.preventDefault();
+  buttons[next]?.focus();
+}
 
 export default function App() {
   const [workspace, dispatch] = useReducer(workspaceReducer, undefined, initialWorkspace);
@@ -25,6 +43,10 @@ export default function App() {
   const sendLock = useRef(false);
   const dialogOpener = useRef<HTMLElement | null>(null);
   const newButton = useRef<HTMLButtonElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const menuAction = useRef<"rename" | "delete" | null>(null);
 
   const loadLibrary = useCallback(async () => {
     if (listLock.current) return;
@@ -43,9 +65,8 @@ export default function App() {
 
   useEffect(() => { void loadLibrary(); }, [loadLibrary]);
 
-  function confirm(action: Confirmation) {
-    dialogOpener.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement : null;
+  function confirm(action: Confirmation, opener = document.activeElement) {
+    dialogOpener.current = opener instanceof HTMLElement ? opener : null;
     setConfirmation(action);
   }
 
@@ -61,7 +82,7 @@ export default function App() {
       const failure = appError(error);
       if (failure.code === "INSECURE_HTTP" && !allowInsecure) {
         dispatch({ type: "exchange", exchange: { status: "idle" } });
-        confirm({ type: "http", request });
+        confirm({ type: "http", request }, sendButton.current);
       } else {
         dispatch({ type: "exchange", exchange: { status: "error", target, error: failure } });
       }
@@ -115,69 +136,125 @@ export default function App() {
   const switchingDisabled = libraryBusy || exchange.status === "sending";
   const requestError = exchange.status === "error" ? exchange.error : undefined;
 
+  function handleShortcut(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+    const savePressed = event.key.toLowerCase() === "s";
+    const sendPressed = event.key === "Enter";
+    if (!savePressed && !sendPressed) return;
+    event.preventDefault();
+    if (event.repeat || confirmation || moreButton.current?.getAttribute("aria-expanded") === "true") return;
+    if (savePressed && !savingDisabled) void libraryAction(save);
+    if (sendPressed && !switchingDisabled) void send(draft.request);
+  }
+
   return (
-    <div className="app-layout">
+    <div className="app-layout" onKeyDown={handleShortcut}>
       <aside className="sidebar" aria-label="Request library">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">→</span>
-          <div><h1>API Client</h1><p>REST workspace</p></div>
-        </div>
-        <button className="button new-button" ref={newButton} type="button" disabled={switchingDisabled}
-          onClick={() => choose(null)}>+ New request</button>
         <div className="library-heading">
-          <h2>Saved requests</h2>
-          <button className="icon-button refresh-button" type="button" aria-label="Refresh saved requests"
-            disabled={savingDisabled} onClick={() => void loadLibrary()}>↻</button>
+          <h1>Requests</h1>
+          <div className="library-actions">
+            <button className="icon-button" type="button" aria-label="Refresh saved requests"
+              title="Refresh saved requests" disabled={savingDisabled} onClick={() => void loadLibrary()}>
+              <Icon name="refresh" />
+            </button>
+            <button className="icon-button" ref={newButton} type="button" aria-label="New request"
+              title="New request" disabled={switchingDisabled} onClick={() => choose(null)}>
+              <Icon name="add" />
+            </button>
+          </div>
         </div>
-        {libraryLoading && <p className="hint library-hint" role="status">Loading library…</p>}
-        {!libraryLoading && library.length === 0 && (
-          <p className="hint library-hint">Your saved request templates will appear here.</p>
-        )}
-        <ul className="library-list">
-          {library.map((item) => (
-            <li key={item.id}>
-              <button type="button" aria-current={draft.id === item.id ? "true" : undefined}
-                disabled={switchingDisabled} onClick={() => choose(item.id)}>
-                <span className={`method-badge method-${item.method.toLowerCase()}`}>{item.method}</span>
-                <span className="library-name" title={item.name}>{item.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="sidebar-footer"><span aria-hidden="true" /> Local workspace</p>
+        <div className="library-content">
+          {libraryLoading && <p className="library-hint" role="status">Loading requests…</p>}
+          {!libraryLoading && library.length === 0 && (
+            <p className="library-hint">No saved requests. Save the current draft to keep it here.</p>
+          )}
+          <ul className="library-list" onKeyDown={navigateLibrary}>
+            {library.map((item) => (
+              <li key={item.id}>
+                <button type="button" aria-current={draft.id === item.id ? "true" : undefined}
+                  disabled={switchingDisabled} onClick={() => choose(item.id)}>
+                  <span className="method-label" data-method={item.method}>{item.method}</span>
+                  <span className="library-name" title={item.name}>{item.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="sidebar-footer">Local library <span>{library.length}</span></div>
       </aside>
 
       <main className="workspace" aria-label="REST workspace">
-        <section className="card request-card" aria-labelledby="request-title">
-          <form onSubmit={(event) => {
-            event.preventDefault();
-            if (!confirmation) void send(draft.request);
-          }}>
-            <fieldset disabled={libraryBusy}>
-              <div className="panel-heading request-heading">
-                <h2 id="request-title">{draft.id === null ? "New request" : "Request"}</h2>
-                {dirty && <span className="dirty">Unsaved changes</span>}
-              </div>
-              <div className="template-bar">
-                <label className="request-name">Template name
-                  <input value={draft.name} maxLength={120}
-                    onChange={(event) => dispatch({ type: "rename", name: event.target.value })} />
-                </label>
-                {draft.id !== null && (
-                  <button type="button" className="button secondary danger-text" disabled={savingDisabled || switchingDisabled}
-                    onClick={() => draft.id !== null && confirm({ type: "delete", id: draft.id, name: draft.name })}>Delete</button>
-                )}
-                <button type="button" className="button secondary" disabled={savingDisabled}
-                  onClick={() => void libraryAction(save)}>Save</button>
-              </div>
-              <p className="hint storage-hint">Save stores the URL, query, active body and approved headers locally as plaintext. Remove secrets first.</p>
-              {libraryError && <p className="error" role="alert">{libraryError}</p>}
+        <header className="document-bar" aria-label="Current request">
+          <input ref={nameInput} className="document-name" aria-label="Template name" value={draft.name}
+            maxLength={120} disabled={libraryBusy}
+            onChange={(event) => dispatch({ type: "rename", name: event.target.value })} />
+          <div className="document-actions">
+            <span className="document-state" data-dirty={dirty} role="status">
+              {dirty ? "Unsaved" : draft.id === null ? "Draft" : "Saved"}
+            </span>
+            <button type="button" className="button secondary" disabled={savingDisabled}
+              title={`Save request (${saveShortcut})`} aria-keyshortcuts="Meta+S Control+S"
+              onClick={() => void libraryAction(save)}>Save</button>
+            <DropdownMenu.Root modal={false}>
+              <DropdownMenu.Trigger asChild>
+                <button className="icon-button" ref={moreButton} type="button" aria-label="Request actions"
+                  title="Request actions" disabled={libraryBusy}><Icon name="more" /></button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content className="menu" align="end" sideOffset={4} onCloseAutoFocus={(event) => {
+                  const action = menuAction.current;
+                  menuAction.current = null;
+                  if (!action) return;
+                  event.preventDefault();
+                  if (action === "rename") {
+                    nameInput.current?.focus();
+                    nameInput.current?.select();
+                  }
+                }}>
+                  <DropdownMenu.Item className="menu-item" onSelect={() => { menuAction.current = "rename"; }}>
+                    Rename request
+                  </DropdownMenu.Item>
+                  {draft.id !== null && (
+                    <>
+                      <DropdownMenu.Separator className="menu-separator" />
+                      <DropdownMenu.Item className="menu-item danger-text" disabled={savingDisabled || switchingDisabled}
+                        onSelect={() => {
+                          if (draft.id === null) return;
+                          menuAction.current = "delete";
+                          confirm({ type: "delete", id: draft.id, name: draft.name }, moreButton.current);
+                        }}>
+                        Delete request…
+                      </DropdownMenu.Item>
+                    </>
+                  )}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </div>
+        </header>
+        <form className="workspace-form" onSubmit={(event) => {
+          event.preventDefault();
+          if (!confirmation && !switchingDisabled) void send(draft.request);
+        }}>
+          <div className="request-toolbar">
+            <RequestBar request={draft.request} error={requestError} disabled={libraryBusy}
+              sending={exchange.status === "sending"} sendRef={sendButton} sendShortcut={sendShortcut}
+              onChange={(request) => dispatch({ type: "edit", request })} />
+            {libraryError && !confirmation && <p className="workspace-error" role="alert">{libraryError}</p>}
+          </div>
+          <div className="workspace-panes">
+            <section className="workspace-pane request-pane" aria-labelledby="request-title">
+              <header className="pane-heading"><h2 id="request-title">Request</h2></header>
               <RequestEditor key={editKey} request={draft.request} error={requestError}
-                sending={exchange.status === "sending"}
+                disabled={libraryBusy}
                 onChange={(request) => dispatch({ type: "edit", request })} />
-            </fieldset>
-          </form>
-        </section>
-        <ResponsePanel exchange={exchange} />
+              <footer className="pane-footer storage-note">
+                Save stores URL, params, body and approved headers as local plaintext.
+              </footer>
+            </section>
+            <ResponsePanel exchange={exchange} sendShortcut={sendShortcut} />
+          </div>
+        </form>
       </main>
 
       <AlertDialog.Root open={confirmation !== null} onOpenChange={(open) => {
@@ -198,7 +275,7 @@ export default function App() {
                 ? "Save this template before switching, or discard your edits."
                 : confirmation.type === "delete" ? `“${confirmation.name}” will be removed from this device.`
                   : "This connection is not encrypted. Anyone who can inspect the connection may read the session header values."}</AlertDialog.Description>
-              {libraryError && confirmation.type !== "http" && <p className="error" role="alert">{libraryError}</p>}
+              {libraryError && confirmation.type !== "http" && <p className="dialog-error" role="alert">{libraryError}</p>}
               <div className="dialog-actions">
                 <AlertDialog.Cancel asChild>
                   <button className="button secondary" disabled={libraryBusy}>Cancel</button>
