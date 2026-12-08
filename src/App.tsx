@@ -1,10 +1,12 @@
 import { AlertDialog, DropdownMenu } from "radix-ui";
+import { Group, Panel, Separator } from "react-resizable-panels";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { api, appError } from "./ipc";
 import RequestEditor, { RequestBar } from "./features/requests/RequestEditor";
 import ResponsePanel from "./features/response/ResponsePanel";
 import Icon from "./Icon";
+import WorkspacePanes from "./WorkspacePanes";
 import type { RequestDraft, Summary } from "./types";
 import { initialWorkspace, newDraft, workspaceReducer } from "./workspace";
 
@@ -147,8 +149,7 @@ export default function App() {
     if (sendPressed && !switchingDisabled) void send(draft.request);
   }
 
-  return (
-    <div className="app-layout" onKeyDown={handleShortcut}>
+  const libraryPane = (
       <aside className="sidebar" aria-label="Request library">
         <div className="library-heading">
           <h1>Requests</h1>
@@ -182,7 +183,9 @@ export default function App() {
         </div>
         <div className="sidebar-footer">Local library <span>{library.length}</span></div>
       </aside>
+  );
 
+  const requestWorkspace = (
       <main className="workspace" aria-label="REST workspace">
         <header className="document-bar" aria-label="Current request">
           <input ref={nameInput} className="document-name" aria-label="Template name" value={draft.name}
@@ -242,21 +245,35 @@ export default function App() {
               onChange={(request) => dispatch({ type: "edit", request })} />
             {libraryError && !confirmation && <p className="workspace-error" role="alert">{libraryError}</p>}
           </div>
-          <div className="workspace-panes">
-            <section className="workspace-pane request-pane" aria-labelledby="request-title">
-              <header className="pane-heading"><h2 id="request-title">Request</h2></header>
-              <RequestEditor key={editKey} request={draft.request} error={requestError}
-                disabled={libraryBusy}
-                onChange={(request) => dispatch({ type: "edit", request })} />
-              <footer className="pane-footer storage-note">
-                Save stores URL, params, body and approved headers as local plaintext.
-              </footer>
-            </section>
-            <ResponsePanel exchange={exchange} sendShortcut={sendShortcut} />
-          </div>
+          <WorkspacePanes
+            request={(
+              <section className="workspace-pane request-pane" aria-labelledby="request-title">
+                <header className="pane-heading"><h2 id="request-title">Request</h2></header>
+                <RequestEditor key={editKey} request={draft.request} error={requestError}
+                  disabled={libraryBusy}
+                  onChange={(request) => dispatch({ type: "edit", request })} />
+                <footer className="pane-footer storage-note">
+                  Save stores URL, params, body and approved headers as local plaintext.
+                </footer>
+              </section>
+            )}
+            response={<ResponsePanel exchange={exchange} sendShortcut={sendShortcut} />} />
         </form>
       </main>
+  );
 
+  return (
+    <div className="app-layout" onKeyDown={handleShortcut}>
+      <Group id="app-panes">
+        <Panel id="library-panel" defaultSize="200px" minSize="156px" maxSize="360px"
+          groupResizeBehavior="preserve-pixel-size" style={{ overflow: "hidden" }}>
+          {libraryPane}
+        </Panel>
+        <Separator className="resize-handle" aria-label="Resize request library" title="Drag to resize the sidebar" />
+        <Panel id="workspace-panel" minSize="460px" style={{ overflow: "hidden" }}>
+          {requestWorkspace}
+        </Panel>
+      </Group>
       <AlertDialog.Root open={confirmation !== null} onOpenChange={(open) => {
         if (!open && !libraryBusy) setConfirmation(null);
       }}>

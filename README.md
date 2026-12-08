@@ -11,7 +11,7 @@ A local-first desktop REST client built with Rust, Tauri, and React. Compose a r
 - Inspect HTTP status, elapsed time, headers, and up to 1 MiB of response body. Use **Pretty** for valid JSON or **Raw** for the original text.
 - Save, rename, reopen, and delete request templates in a local library. Use custom headers for bearer tokens, cookies, and API keys.
 
-The workspace puts request options and the response side by side in wide windows and stacks them in compact windows. The theme follows the operating system. Press **⌘/Ctrl + Enter** to send and **⌘/Ctrl + S** to save; use the arrow keys within the request list, tabs, and action menu.
+The workspace puts request options and the response side by side when there is room and stacks them when space is tight. Drag either divider to resize the sidebar or the Request and Response panes, or focus the divider with **Tab** and use the arrow keys. The theme follows the operating system. Press **⌘/Ctrl + Enter** to send and **⌘/Ctrl + S** to save.
 
 Redirects are shown without being followed. API Client sends one request at a time, with a five-second connection timeout and a 30-second total timeout. It does not automatically retry requests, run scripts, use system proxies, or maintain cookies between requests.
 
