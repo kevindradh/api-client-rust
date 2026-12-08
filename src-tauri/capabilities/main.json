@@ -8,6 +8,9 @@
     "allow-list-requests",
     "allow-get-request",
     "allow-save-request",
-    "allow-delete-request"
+    "allow-delete-request",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-destroy"
   ]
 }

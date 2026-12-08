@@ -1,4 +1,5 @@
 import { AlertDialog, DropdownMenu } from "radix-ui";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -13,7 +14,8 @@ import { initialWorkspace, newDraft, workspaceReducer } from "./workspace";
 type Confirmation =
   | { type: "switch"; id: number | null }
   | { type: "delete"; id: number; name: string }
-  | { type: "http"; request: RequestDraft };
+  | { type: "http"; request: RequestDraft }
+  | { type: "close" };
 
 const isMac = navigator.platform.startsWith("Mac");
 const saveShortcut = isMac ? "⌘S" : "Ctrl+S";
@@ -67,10 +69,35 @@ export default function App() {
 
   useEffect(() => { void loadLibrary(); }, [loadLibrary]);
 
-  function confirm(action: Confirmation, opener = document.activeElement) {
-    dialogOpener.current = opener instanceof HTMLElement ? opener : null;
+  const confirm = useCallback((action: Confirmation,
+    opener: HTMLElement | null = document.activeElement instanceof HTMLElement ? document.activeElement : null) => {
+    dialogOpener.current = opener;
     setConfirmation(action);
-  }
+  }, []);
+
+  const closeWindow = useCallback(() => getCurrentWindow().destroy(), []);
+
+  useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    void getCurrentWindow().onCloseRequested((event) => {
+      if (confirmation || !dirty) {
+        // Keep the window open while another dialog is already asking for a decision.
+        if (confirmation) event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      confirm({ type: "close" });
+    }).then((stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [confirm, confirmation, dirty]);
 
   async function send(request: RequestDraft, allowInsecure = false) {
     if (sendLock.current) return;
@@ -286,12 +313,15 @@ export default function App() {
               opener?.focus();
               if (document.activeElement !== opener) newButton.current?.focus();
             }}>
-              <AlertDialog.Title>{confirmation.type === "switch" ? "Unsaved changes"
+              <AlertDialog.Title>{confirmation.type === "switch" || confirmation.type === "close"
+                ? "Unsaved changes"
                 : confirmation.type === "delete" ? "Delete request?" : "Send credentials over HTTP?"}</AlertDialog.Title>
               <AlertDialog.Description>{confirmation.type === "switch"
                 ? "Save this template before switching, or discard your edits."
-                : confirmation.type === "delete" ? `“${confirmation.name}” will be removed from this device.`
-                  : "This connection is not encrypted. Anyone who can inspect the connection may read the session header values."}</AlertDialog.Description>
+                : confirmation.type === "close"
+                  ? "Save this template before closing, or discard your edits."
+                  : confirmation.type === "delete" ? `“${confirmation.name}” will be removed from this device.`
+                    : "This connection is not encrypted. Anyone who can inspect the connection may read the session header values."}</AlertDialog.Description>
               {libraryError && confirmation.type !== "http" && <p className="dialog-error" role="alert">{libraryError}</p>}
               <div className="dialog-actions">
                 <AlertDialog.Cancel asChild>
@@ -305,6 +335,15 @@ export default function App() {
                       if (dirty) await save();
                       await open(confirmation.id);
                     })}>Save and continue</button>
+                </>}
+                {confirmation.type === "close" && <>
+                  <button className="button secondary" disabled={libraryBusy}
+                    onClick={() => void libraryAction(closeWindow)}>Discard</button>
+                  <button className="button primary" disabled={savingDisabled}
+                    onClick={() => void libraryAction(async () => {
+                      await save();
+                      await closeWindow();
+                    })}>Save and close</button>
                 </>}
                 {confirmation.type === "delete" && (
                   <button className="button danger" disabled={libraryBusy}
