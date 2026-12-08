@@ -211,7 +211,7 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 14px; he
 .request-toolbar { background: var(--chrome); border-bottom: 1px solid var(--line); }
 .request-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 108px;
+  grid-template-columns: minmax(0, 1fr) 126px;
   gap: 8px;
   padding: 10px var(--gutter);
 }
@@ -255,10 +255,8 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 14px; he
   background: none;
   font: 13px var(--mono);
 }
-.send-button { justify-content: space-between; padding-inline: 9px; }
-.send-button:disabled { justify-content: center; }
 kbd { font: 11px/1.1 var(--mono); white-space: nowrap; }
-.send-button kbd { border-inline-start: 1px solid currentColor; padding-inline-start: 6px; opacity: .86; }
+.send-shortcut { opacity: .85; }
 .workspace-error {
   border-top: 1px solid var(--line);
   color: var(--danger);

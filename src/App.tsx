@@ -15,7 +15,7 @@ type Confirmation =
 
 const isMac = navigator.platform.startsWith("Mac");
 const saveShortcut = isMac ? "⌘S" : "Ctrl+S";
-const sendShortcut = isMac ? "⌘↵" : "Ctrl+Enter";
+const sendShortcut = isMac ? "⌘ Enter" : "Ctrl+Enter";
 
 function navigateLibrary(event: KeyboardEvent<HTMLUListElement>) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

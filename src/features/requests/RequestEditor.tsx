@@ -113,10 +113,11 @@ export function RequestBar({ request, onChange, error, disabled, sending, sendRe
           spellCheck={false} autoComplete="off" inputMode="url"
           onChange={(event) => onChange({ ...request, url: event.target.value })} />
       </div>
-      <button className="button primary send-button" type="submit" ref={sendRef}
-        disabled={disabled || sending} aria-keyshortcuts="Meta+Enter Control+Enter">
+      <button className="button primary" type="submit" ref={sendRef}
+        disabled={disabled || sending} aria-keyshortcuts="Meta+Enter Control+Enter"
+        title={sending ? undefined : `Send request (${sendShortcut})`}>
         {sending ? "Sending…" : "Send"}
-        {!sending && <kbd aria-hidden="true">{sendShortcut}</kbd>}
+        {!sending && <kbd className="send-shortcut" aria-hidden="true">{sendShortcut}</kbd>}
       </button>
     </div>
   );
