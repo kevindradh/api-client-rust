@@ -9,6 +9,7 @@ import {
 } from "./appearance";
 import type { Theme } from "./appearance";
 import RequestEditor, { RequestBar } from "./features/requests/RequestEditor";
+import { moveUrlQuery, responseTargetUrl } from "./features/requests/queryParams";
 import ResponsePanel from "./features/response/ResponsePanel";
 import Icon from "./Icon";
 import WorkspacePanes from "./WorkspacePanes";
@@ -132,10 +133,17 @@ export default function App() {
     saveFontSize(next);
   }
 
-  async function send(request: RequestDraft, allowInsecure = false) {
+  function commitUrlQuery(request: RequestDraft) {
+    const next = moveUrlQuery(request);
+    if (next !== request) dispatch({ type: "edit", request: next });
+    return next;
+  }
+
+  async function send(input: RequestDraft, allowInsecure = false) {
     if (sendLock.current) return;
     sendLock.current = true;
-    const target = { method: request.method, url: request.url.trim() };
+    const request = commitUrlQuery(input);
+    const target = { method: request.method, url: responseTargetUrl(request) };
     dispatch({ type: "exchange", exchange: { status: "sending", target } });
     try {
       const response = await api.send(request, allowInsecure);
@@ -171,14 +179,14 @@ export default function App() {
 
   async function save() {
     const name = draft.name.trim();
-    const id = await api.save({ id: draft.id, name, request: draft.request });
+    const id = await api.save({ id: draft.id, name, request: commitUrlQuery(draft.request) });
     dispatch({ type: "saved", id, name });
     setLibrary((items) => [{ id, name, method: draft.request.method }, ...items.filter((item) => item.id !== id)]);
   }
 
   async function open(id: number | null) {
     const next = id === null ? newDraft() : await api.get(id);
-    dispatch({ type: "open", draft: next });
+    dispatch({ type: "open", draft: { ...next, request: moveUrlQuery(next.request) } });
     setEditKey((key) => key + 1);
   }
 

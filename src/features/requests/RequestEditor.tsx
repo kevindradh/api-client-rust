@@ -5,6 +5,7 @@ import CodeEditor from "../../CodeEditor";
 import Icon from "../../Icon";
 import { allowsBody, isSensitiveHeader, methods } from "../../types";
 import type { AppError, BodyMode, HeaderRow, Method, QueryRow, RequestDraft } from "../../types";
+import { maxQueryRows, moveUrlQuery } from "./queryParams";
 
 function updateRow<Row>(rows: Row[], index: number, row: Row) {
   return rows.map((item, position) => position === index ? row : item);
@@ -112,7 +113,21 @@ export function RequestBar({ request, onChange, error, disabled, sending, sendRe
           aria-describedby={error?.field === "url" ? "response-error" : undefined}
           placeholder="https://api.example.com/resource" value={request.url} disabled={disabled}
           spellCheck={false} autoComplete="off" inputMode="url"
-          onChange={(event) => onChange({ ...request, url: event.target.value })} />
+          onChange={(event) => onChange({ ...request, url: event.target.value })}
+          onBlur={() => {
+            const next = moveUrlQuery(request);
+            if (next !== request) onChange(next);
+          }}
+          onPaste={(event) => {
+            const { value, selectionStart, selectionEnd } = event.currentTarget;
+            const pasted = event.clipboardData.getData("text");
+            const url = value.slice(0, selectionStart ?? 0) + pasted + value.slice(selectionEnd ?? value.length);
+            const next = { ...request, url };
+            const imported = moveUrlQuery(next);
+            if (imported === next) return;
+            event.preventDefault();
+            onChange(imported);
+          }} />
       </div>
       <button className="button primary" type="submit" ref={sendRef}
         disabled={disabled || sending} aria-keyshortcuts="Meta+Enter Control+Enter"
@@ -171,7 +186,7 @@ export default function RequestEditor({ request, onChange, error, disabled }: {
             </div>
           ))}
           <div className="pair-tools">
-            <button type="button" className="button quiet" disabled={request.query.length >= 128}
+            <button type="button" className="button quiet" disabled={request.query.length >= maxQueryRows}
               onClick={() => onChange({ ...request, query: [...request.query, blankRow()] })}>
               <Icon name="add" /> Add parameter
             </button>
