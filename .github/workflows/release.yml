@@ -1,0 +1,91 @@
+name: Desktop release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            name: windows-x64
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+            path: nsis/*-setup.exe
+          - runner: macos-15
+            name: macos-arm64
+            target: aarch64-apple-darwin
+            bundle: dmg
+            path: dmg/*.dmg
+          - runner: ubuntu-24.04
+            name: ubuntu-x64
+            target: x86_64-unknown-linux-gnu
+            bundle: deb
+            path: deb/*.deb
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verify release version
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+          const npm = readJson("package.json").version;
+          const tauri = readJson("src-tauri/tauri.conf.json").version;
+          const rust = readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)?.[1];
+          if (!npm || npm !== tauri || npm !== rust) throw new Error("App versions do not match");
+          if (process.env.GITHUB_REF_TYPE === "tag" && process.env.GITHUB_REF_NAME !== `v${npm}`) {
+            throw new Error("Tag does not match the app version");
+          }
+          JS
+      - name: Install Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Prepare Rust target
+        run: |
+          rustup show active-toolchain
+          rustup target add ${{ matrix.target }}
+          rustc --version
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --target ${{ matrix.target }}
+      - run: npm run tauri -- build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.path }}
+          if-no-files-found: error
+
+  draft-release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Prepare draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/*/* \
+            --verify-tag --draft --generate-notes --title "API Client $GITHUB_REF_NAME"

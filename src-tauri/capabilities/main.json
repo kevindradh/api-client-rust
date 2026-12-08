@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "HTTP requests and saved templates from the local app window",
+  "windows": ["main"],
+  "permissions": [
+    "allow-send-request",
+    "allow-list-requests",
+    "allow-get-request",
+    "allow-save-request",
+    "allow-delete-request"
+  ]
+}
