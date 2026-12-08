@@ -116,8 +116,7 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 14px; he
 .library-hint { padding: 11px var(--gutter); color: var(--muted); font-size: 12px; }
 .library-list { list-style: none; padding: 4px 0; margin: 0; }
 .library-list button {
-  display: grid;
-  grid-template-columns: 7ch minmax(0, 1fr);
+  display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -130,7 +129,8 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 14px; he
 }
 .library-list button:hover:not(:disabled) { background: var(--hover); }
 .library-list button[aria-current="true"] { background: var(--selected); border-inline-start-color: var(--accent); }
-.library-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.library-list .method-label { flex: none; }
+.library-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sidebar-footer {
   display: flex;
   justify-content: space-between;
