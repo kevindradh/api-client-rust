@@ -94,21 +94,21 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 14px; he
 
 .resize-handle {
   position: relative;
-  width: 5px;
-  background: var(--chrome);
-  color: var(--line);
+  z-index: 1;
+  width: 1px;
+  background: var(--line);
 }
+/* Keep a comfortable pointer target without a visible gutter. */
 .resize-handle::before {
   content: "";
   position: absolute;
-  inset: 0 2px;
-  background: currentColor;
+  inset: 0 -2px;
 }
-.resize-handle[aria-orientation="horizontal"] { width: auto; height: 5px; }
-.resize-handle[aria-orientation="horizontal"]::before { inset: 2px 0; }
+.resize-handle[aria-orientation="horizontal"] { width: auto; height: 1px; }
+.resize-handle[aria-orientation="horizontal"]::before { inset: -2px 0; }
 .resize-handle:hover, .resize-handle[data-separator="hover"], .resize-handle[data-separator="active"],
-.resize-handle:focus-visible { color: var(--accent); }
-.resize-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.resize-handle:focus-visible { background: var(--accent); }
+.resize-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .sidebar {
   display: grid;
