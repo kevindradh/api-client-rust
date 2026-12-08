@@ -1,5 +1,6 @@
 import { Tabs } from "radix-ui";
 import { useMemo, useState } from "react";
+import CodeEditor from "../../CodeEditor";
 import type { HttpResponse } from "../../types";
 import type { Exchange } from "../../workspace";
 import { prettyJson } from "./prettyJson";
@@ -7,12 +8,13 @@ import { prettyJson } from "./prettyJson";
 function ResponseDetails({ response }: { response: HttpResponse }) {
   const [tab, setTab] = useState("body");
   const [raw, setRaw] = useState(false);
+  const jsonSyntax = response.bodyKind === "text" && (
+    response.headers.some(({ name, value }) => name === "content-type" && /(?:\/|\+)json(?:\s*;|\s*$)/i.test(value))
+    || /^\s*[[{]/.test(response.body)
+  );
   const formatted = useMemo(() => {
-    if (response.bodyKind !== "text" || response.truncated) return null;
-    const jsonHeader = response.headers.some(({ name, value }) =>
-      name === "content-type" && /(?:\/|\+)json(?:\s*;|\s*$)/i.test(value));
-    return jsonHeader || /^\s*[[{]/.test(response.body) ? prettyJson(response.body) : null;
-  }, [response]);
+    return jsonSyntax && !response.truncated ? prettyJson(response.body) : null;
+  }, [jsonSyntax, response.body, response.truncated]);
 
   return (
     <Tabs.Root value={tab} onValueChange={setTab} className="pane-tabs">
@@ -28,14 +30,16 @@ function ResponseDetails({ response }: { response: HttpResponse }) {
           </div>
         )}
       </div>
-      <Tabs.Content value="body" className="pane-content response-content">
-        {response.truncated && <p className="inline-notice">Preview truncated at 1 MiB.</p>}
+      <Tabs.Content value="body" className="pane-content response-body">
+        {response.truncated && <p className="inline-notice" id="response-truncated">Preview truncated at 1 MiB.</p>}
         {response.bodyKind === "empty" && <p className="editor-note">The response has no body.</p>}
         {response.bodyKind === "unsupported" && (
           <p className="editor-note">The response contains binary data or an unsupported encoding.</p>
         )}
         {response.bodyKind === "text" && (
-          <pre className="payload">{!raw && formatted !== null ? formatted : response.body}</pre>
+          <CodeEditor label="Response body" jsonSyntax={jsonSyntax}
+            describedBy={response.truncated ? "response-truncated" : undefined}
+            value={!raw && formatted !== null ? formatted : response.body} />
         )}
       </Tabs.Content>
       <Tabs.Content value="headers" className="pane-content response-content">

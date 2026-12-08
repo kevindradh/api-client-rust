@@ -465,14 +465,27 @@ button.storage-state:hover:not(:disabled) { border-color: var(--input-line); bac
 }
 .viewer-switch button:hover, .viewer-switch button[aria-pressed="true"] { background: var(--hover); color: var(--text); }
 .viewer-switch button[aria-pressed="true"] { box-shadow: inset 0 -1px var(--accent); }
-.payload {
-  width: max-content;
-  min-width: 100%;
-  margin: 0;
-  padding: 9px var(--gutter);
-  font: 13px/1.6 var(--mono);
-  tab-size: 2;
+.response-body { display: flex; flex-direction: column; }
+.response-body .inline-notice { flex: none; }
+.code-editor { flex: 1; min-height: 64px; min-width: 0; }
+.code-editor .cm-editor { height: 100%; }
+.code-editor .cm-editor.cm-focused { outline: 2px solid var(--accent); outline-offset: -2px; }
+.code-editor[data-invalid="true"] { box-shadow: inset 0 -2px var(--danger); }
+.code-editor .cm-editor .cm-scroller { font: 13px/1.6 var(--mono); }
+.code-editor .cm-editor .cm-content { padding-block: 9px; }
+.code-editor .cm-editor .cm-line { padding-inline: 10px var(--gutter); }
+.code-editor .cm-editor .cm-gutters {
+  background: var(--chrome);
+  color: var(--muted);
+  border-inline-end: 1px solid var(--line);
 }
+.code-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: 4ch; padding-inline: 7px; }
+.code-editor .cm-editor .cm-placeholder { color: var(--muted); }
+.code-editor .cm-editor .cm-content ::selection { background: var(--selected); color: var(--text); }
+.code-property { color: var(--read-method); }
+.code-string { color: var(--success); }
+.code-number { color: var(--write-method); }
+.code-literal { color: var(--accent); }
 .response-headers { width: 100%; table-layout: fixed; border-spacing: 0; text-align: start; font-size: 12px; }
 .response-headers th, .response-headers td {
   padding: 6px var(--gutter);

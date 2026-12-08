@@ -1,6 +1,7 @@
 import { Tabs } from "radix-ui";
 import { useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
+import CodeEditor from "../../CodeEditor";
 import Icon from "../../Icon";
 import { allowsBody, isSensitiveHeader, methods } from "../../types";
 import type { AppError, BodyMode, HeaderRow, Method, QueryRow, RequestDraft } from "../../types";
@@ -214,12 +215,17 @@ export default function RequestEditor({ request, onChange, error, disabled }: {
                 <Icon name="chevron" />
               </div>
             </div>
-            {request.bodyMode === "none" ? <p className="editor-note">No request body.</p> : (
+            {request.bodyMode === "none" && <p className="editor-note">No request body.</p>}
+            {request.bodyMode === "json" && (
+              <CodeEditor label="Request body" jsonSyntax value={request.body} disabled={disabled}
+                invalid={error?.field === "body"} describedBy={error?.field === "body" ? "response-error" : undefined}
+                onChange={(body) => onChange({ ...request, body })} />
+            )}
+            {request.bodyMode === "text" && (
               <textarea className="body-input" aria-label="Request body" aria-invalid={error?.field === "body"}
                 aria-describedby={error?.field === "body" ? "response-error" : undefined}
                 spellCheck={false} value={request.body}
-                placeholder={request.bodyMode === "json" ? '{ "example": true }' : "Enter request text"}
-                onChange={(event) => onChange({ ...request, body: event.target.value })} />
+                placeholder="Enter request text" onChange={(event) => onChange({ ...request, body: event.target.value })} />
             )}
           </fieldset>
         ) : <p className="editor-note">{request.method} requests are sent without a body.</p>}
