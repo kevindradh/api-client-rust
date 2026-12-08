@@ -3,9 +3,14 @@ import { useMemo, useState } from "react";
 import CodeEditor from "../../CodeEditor";
 import type { HttpResponse } from "../../types";
 import type { Exchange } from "../../workspace";
+import CopyButton from "./CopyButton";
 import { prettyJson } from "./prettyJson";
 
-function ResponseDetails({ response }: { response: HttpResponse }) {
+function ResponseDetails({ response, wordWrap, onToggleWrap }: {
+  response: HttpResponse;
+  wordWrap: boolean;
+  onToggleWrap: () => void;
+}) {
   const [tab, setTab] = useState("body");
   const [raw, setRaw] = useState(false);
   const jsonSyntax = response.bodyKind === "text" && (
@@ -15,6 +20,7 @@ function ResponseDetails({ response }: { response: HttpResponse }) {
   const formatted = useMemo(() => {
     return jsonSyntax && !response.truncated ? prettyJson(response.body) : null;
   }, [jsonSyntax, response.body, response.truncated]);
+  const body = !raw && formatted !== null ? formatted : response.body;
 
   return (
     <Tabs.Root value={tab} onValueChange={setTab} className="pane-tabs">
@@ -23,10 +29,17 @@ function ResponseDetails({ response }: { response: HttpResponse }) {
           <Tabs.Trigger value="body">Body</Tabs.Trigger>
           <Tabs.Trigger value="headers">Headers <small>{response.headers.length}</small></Tabs.Trigger>
         </Tabs.List>
-        {tab === "body" && formatted !== null && (
-          <div className="viewer-switch" role="group" aria-label="Body display">
-            <button type="button" aria-pressed={!raw} onClick={() => setRaw(false)}>Pretty</button>
-            <button type="button" aria-pressed={raw} onClick={() => setRaw(true)}>Raw</button>
+        {tab === "body" && response.bodyKind === "text" && (
+          <div className="viewer-switch">
+            {formatted !== null && (
+              <div className="body-format-switch" role="group" aria-label="Body display">
+                <button type="button" aria-pressed={!raw} onClick={() => setRaw(false)}>Pretty</button>
+                <button type="button" aria-pressed={raw} onClick={() => setRaw(true)}>Raw</button>
+              </div>
+            )}
+            <button type="button" aria-label="Word wrap" title="Word wrap" aria-pressed={wordWrap}
+              onClick={onToggleWrap}>Wrap</button>
+            <CopyButton label="Copy response body" value={body} />
           </div>
         )}
       </div>
@@ -37,9 +50,9 @@ function ResponseDetails({ response }: { response: HttpResponse }) {
           <p className="editor-note">The response contains binary data or an unsupported encoding.</p>
         )}
         {response.bodyKind === "text" && (
-          <CodeEditor label="Response body" jsonSyntax={jsonSyntax}
+          <CodeEditor label="Response body" jsonSyntax={jsonSyntax} searchable wordWrap={wordWrap}
             describedBy={response.truncated ? "response-truncated" : undefined}
-            value={!raw && formatted !== null ? formatted : response.body} />
+            value={body} />
         )}
       </Tabs.Content>
       <Tabs.Content value="headers" className="pane-content response-content">
@@ -47,7 +60,17 @@ function ResponseDetails({ response }: { response: HttpResponse }) {
           <table className="response-headers">
             <thead><tr><th scope="col">Header</th><th scope="col">Value</th></tr></thead>
             <tbody>{response.headers.map(({ name, value, redacted }, index) => (
-              <tr key={index}><th scope="row">{name}</th><td>{redacted ? "Hidden" : value}</td></tr>
+              <tr key={index}>
+                <th scope="row">{name}</th>
+                <td>
+                  {redacted ? "Hidden" : (
+                    <div className="response-header-value">
+                      <span>{value}</span>
+                      <CopyButton label={`Copy ${name} header value`} value={value} />
+                    </div>
+                  )}
+                </td>
+              </tr>
             ))}</tbody>
           </table>
         )}
@@ -57,6 +80,8 @@ function ResponseDetails({ response }: { response: HttpResponse }) {
 }
 
 export default function ResponsePanel({ exchange, sendShortcut }: { exchange: Exchange; sendShortcut: string }) {
+  const [wordWrap, setWordWrap] = useState(true);
+
   return (
     <section className="workspace-pane response-pane" aria-labelledby="response-title">
       <header className="pane-heading">
@@ -72,7 +97,9 @@ export default function ResponsePanel({ exchange, sendShortcut }: { exchange: Ex
           </>}
         </div>
       </header>
-      {exchange.status === "result" && <ResponseDetails response={exchange.response} />}
+      {exchange.status === "result" && (
+        <ResponseDetails response={exchange.response} wordWrap={wordWrap} onToggleWrap={() => setWordWrap(!wordWrap)} />
+      )}
       {exchange.status === "idle" && (
         <div className="response-state">
           <p>No response yet</p>
@@ -91,7 +118,10 @@ export default function ResponsePanel({ exchange, sendShortcut }: { exchange: Ex
         <footer className="pane-footer response-origin"
           title={`${exchange.target.method} ${exchange.target.url}`}>
           <span className="method-label" data-method={exchange.target.method}>{exchange.target.method}</span>
-          <span>{exchange.target.url || "No URL"}</span>
+          <span className="response-url">{exchange.target.url || "No URL"}</span>
+          {exchange.target.url && (
+            <CopyButton key={exchange.target.url} label="Copy response URL" value={exchange.target.url} />
+          )}
         </footer>
       )}
     </section>

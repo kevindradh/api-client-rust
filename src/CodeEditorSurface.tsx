@@ -1,6 +1,7 @@
 import { history, historyKeymap, insertNewlineAndIndent, selectAll } from "@codemirror/commands";
 import { json } from "@codemirror/lang-json";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { search, searchKeymap } from "@codemirror/search";
 import { Annotation, Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, placeholder } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
@@ -22,10 +23,13 @@ export interface EditorProps {
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
+  searchable?: boolean;
+  wordWrap?: boolean;
 }
 
 export default function CodeEditorSurface({
   value, label, jsonSyntax, onChange, disabled = false, invalid = false, describedBy,
+  searchable = false, wordWrap = false,
 }: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -45,6 +49,7 @@ export default function CodeEditorSurface({
         EditorState.tabSize.of(2),
         jsonColors,
         keymap.of([{ key: "Mod-a", run: selectAll }]),
+        searchable ? [search({ top: true }), keymap.of(searchKeymap)] : [],
         editing ? [
           history(),
           keymap.of([{ key: "Enter", run: insertNewlineAndIndent }, ...historyKeymap]),
@@ -63,13 +68,14 @@ export default function CodeEditorSurface({
       view.current = null;
       editor.destroy();
     };
-  }, [editing, settings]);
+  }, [editing, searchable, settings]);
 
   useLayoutEffect(() => {
     const readOnly = !editing || disabled;
     view.current?.dispatch({
       effects: settings.reconfigure([
         jsonSyntax ? json() : [],
+        wordWrap ? EditorView.lineWrapping : [],
         EditorState.readOnly.of(readOnly),
         EditorView.editable.of(!readOnly),
         EditorView.contentAttributes.of({
@@ -85,7 +91,7 @@ export default function CodeEditorSurface({
         }),
       ]),
     });
-  }, [describedBy, disabled, editing, invalid, jsonSyntax, label, settings]);
+  }, [describedBy, disabled, editing, invalid, jsonSyntax, label, searchable, settings, wordWrap]);
 
   useLayoutEffect(() => {
     const editor = view.current;
@@ -97,7 +103,7 @@ export default function CodeEditorSurface({
         annotations: [fromProps.of(true), Transaction.addToHistory.of(false)],
       });
     }
-  }, [value, editing]);
+  }, [value, editing, searchable]);
 
   return <div className="code-editor" ref={host} data-invalid={invalid} />;
 }
