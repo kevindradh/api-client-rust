@@ -53,7 +53,7 @@ export default function CodeEditorSurface({
         editing ? [
           history(),
           keymap.of([{ key: "Enter", run: insertNewlineAndIndent }, ...historyKeymap]),
-          placeholder('{\n  "example": true\n}'),
+          placeholder('{"example": true}'),
         ] : [],
         settings.of([]),
         EditorView.updateListener.of((update) => {
